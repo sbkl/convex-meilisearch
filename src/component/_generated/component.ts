@@ -31,20 +31,19 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
           {
             searchSchema: Record<
               string,
-              {
-                filters?: Array<{
-                  attribute: string;
-                  kind: "refinementList" | "hierarchicalMenu" | "menu";
-                  urlKey?: string;
-                }>;
-                primaryKey?: string;
-                query?: {
-                  searchableAttributes: Array<string>;
-                  urlKey?: string;
-                };
-                scope?: Array<string>;
-                sortableAttributes?: Array<string>;
-              }
+              Record<
+                string,
+                {
+                  filters?: Array<{
+                    attribute: string;
+                    kind: "refinementList" | "hierarchicalMenu" | "menu";
+                  }>;
+                  primaryKey?: string;
+                  query?: { searchableAttributes: Array<string> };
+                  scope?: Array<string>;
+                  sortableAttributes?: Array<string>;
+                }
+              >
             >;
           },
           any,
@@ -54,19 +53,35 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
     };
     indexes: {
       action: {
+        addDocuments: FunctionReference<
+          "action",
+          "internal",
+          {
+            config: { apiKey: string; host: string };
+            documents: Array<any>;
+            namespace: string;
+            scope?: Array<string>;
+            scopeValues?: Record<string, any>;
+            tableName: string;
+          },
+          any,
+          Name
+        >;
         createIndex: FunctionReference<
           "action",
           "internal",
           {
             config: { apiKey: string; host: string };
+            namespace: string;
             schema: {
+              displayedAttributes?: Array<string>;
               filters?: Array<{
                 attribute: string;
                 kind: "refinementList" | "hierarchicalMenu" | "menu";
-                urlKey?: string;
               }>;
               primaryKey?: string;
-              query?: { searchableAttributes: Array<string>; urlKey?: string };
+              query?: { searchableAttributes: Array<string> };
+              rankingRules?: Array<string>;
               scope?: Array<string>;
               sortableAttributes?: Array<string>;
             };

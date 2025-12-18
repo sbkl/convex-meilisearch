@@ -20,7 +20,6 @@ export const searchSchema = z.object({
   query: z
     .object({
       searchableAttributes: z.array(z.string()),
-      urlKey: z.string().optional(),
     })
     .optional(),
   filters: z
@@ -28,9 +27,10 @@ export const searchSchema = z.object({
       z.object({
         kind: z.enum(["refinementList", "hierarchicalMenu", "menu"]),
         attribute: z.string(),
-        urlKey: z.string().optional(),
       }),
     )
     .optional(),
   sortableAttributes: z.array(z.string()).optional(),
+  rankingRules: z.array(z.string()).optional(),
+  displayedAttributes: z.array(z.string()).optional(),
 });

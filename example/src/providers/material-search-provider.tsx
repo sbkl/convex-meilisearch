@@ -16,6 +16,7 @@ export const {
 } = createSearchProviderFactory<DataModel, typeof searchSchema>()({
   schema: searchSchema,
   tableName: "materials",
+  namespace: "byOrganisationId",
 });
 
 export function MaterialSearchProvider({
@@ -27,7 +28,7 @@ export function MaterialSearchProvider({
     <SearchProvider
       scope={{
         organisationId:
-          "kh73ny98b2yjdr0200baft2vyx7v6pr3" as Id<"organisations">,
+          "j9733052cetx4wexbns6k9pkdx7xdc2x" as Id<"organisations">,
       }}
       initialSortBy="inventory:desc"
     >

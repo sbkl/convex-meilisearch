@@ -20,13 +20,21 @@ export function createNextSearchProviderFactory<
   DataModel extends GenericDataModel,
   const TSchema extends SchemaFor<DataModel>,
 >() {
-  return function <const TableName extends keyof TSchema & string>(
+  return function <
+    const TableName extends keyof TSchema & string,
+    const Namespace extends keyof TSchema[TableName] & string,
+  >(
     props: Omit<
-      SearchProviderFactoryProps<DataModel, TSchema, TableName>,
+      SearchProviderFactoryProps<DataModel, TSchema, TableName, Namespace>,
       "InstantSearchComponent" | "instantSearchProps" | "useQueryStatesOptions"
     >,
   ) {
-    return createCoreSearchProviderFactory<DataModel, TSchema, TableName>({
+    return createCoreSearchProviderFactory<
+      DataModel,
+      TSchema,
+      TableName,
+      Namespace
+    >({
       ...props,
       InstantSearchComponent: InstantSearchNext,
       instantSearchProps: {

@@ -1,18 +1,13 @@
-import {
-  actionGeneric,
-  httpActionGeneric,
-  internalActionGeneric,
-  mutationGeneric,
-  queryGeneric,
-} from "convex/server";
+import { internalActionGeneric } from "convex/server";
 import type { GenericDataModel } from "convex/server";
 import { ConvexError } from "convex/values";
 import type { ComponentApi } from "../component/_generated/component";
 import {
   type SchemaFor,
   type ScopeValuesExactFor,
-  type TablesWithoutScope,
-  type TablesWithScope,
+  type NamespacesWithoutScope,
+  type NamespacesWithScope,
+  type DocFor,
 } from "../types/client";
 import {
   assertNoDuplicatesInSchema,
@@ -26,6 +21,7 @@ import type {
   searchConfigSchema,
   searchOptionsSchema,
 } from "../schemas/meilisearch";
+import type { EnqueuedTask } from "meilisearch";
 
 export class Search<
   DataModel extends GenericDataModel,
@@ -39,7 +35,7 @@ export class Search<
     private readonly schema: TSchema,
   ) {
     this.config = this.resolveConfig(providerOptions);
-    assertNoDuplicatesInSchema(this.schema);
+    assertNoDuplicatesInSchema(this.schema as any); // Type check might fail with new schema structure if strict
   }
 
   private resolveConfig(
@@ -92,30 +88,45 @@ export class Search<
     });
   }
 
-  public async createIndex<TableName extends TablesWithoutScope<TSchema>>(
+  public async createIndex<
+    TableName extends keyof TSchema & string,
+    Namespace extends NamespacesWithoutScope<TSchema, TableName>,
+  >(
     ctx: ActionCtx | MutationCtx,
     tableName: TableName,
+    namespace: Namespace,
   ): Promise<string>;
-  public async createIndex<TableName extends TablesWithScope<TSchema>>(
+  public async createIndex<
+    TableName extends keyof TSchema & string,
+    Namespace extends NamespacesWithScope<TSchema, TableName>,
+  >(
     ctx: ActionCtx | MutationCtx,
     tableName: TableName,
-    scopeValues: ScopeValuesExactFor<DataModel, TSchema, TableName>,
+    namespace: Namespace,
+    scopeValues: ScopeValuesExactFor<DataModel, TSchema, TableName, Namespace>,
   ): Promise<string>;
-  public async createIndex<TableName extends TablesWithScope<TSchema>>(
+  public async createIndex<
+    TableName extends keyof TSchema & string,
+    Namespace extends keyof TSchema[TableName] & string,
+  >(
     ctx: ActionCtx | MutationCtx,
     tableName: TableName,
-    scopeValues?: ScopeValuesExactFor<DataModel, TSchema, TableName>,
+    namespace: Namespace,
+    scopeValues?: ScopeValuesExactFor<DataModel, TSchema, TableName, Namespace>,
   ): Promise<string> {
-    const tableSchema = this.schema[tableName];
+    const tableSchema = (this.schema[tableName] as any)?.[namespace];
 
     if (!tableSchema) {
-      throw new ConvexError(`Table schema not found for table: ${tableName}`);
+      throw new ConvexError(
+        `Table schema not found for table: ${tableName} and namespace: ${namespace}`,
+      );
     }
     if (isActionCtx(ctx)) {
       await ctx.runAction(this.component.indexes.action.createIndex, {
         config: this.config,
-        schema: tableSchema as any,
+        schema: tableSchema,
         tableName,
+        namespace,
         scopeValues,
       });
 
@@ -128,8 +139,9 @@ export class Search<
         this.component.indexes.action.createIndex,
         {
           config: this.config,
-          schema: tableSchema as any,
+          schema: tableSchema,
           tableName,
+          namespace,
           scopeValues,
         },
       );
@@ -137,5 +149,66 @@ export class Search<
     }
 
     throw new Error("Invalid context");
+  }
+
+  public async addDocuments<
+    TableName extends keyof TSchema & string,
+    Namespace extends NamespacesWithoutScope<TSchema, TableName>,
+    ScopeValues extends undefined,
+    Documents extends DocFor<DataModel, TableName>[],
+  >(
+    ctx: ActionCtx,
+    tableName: TableName,
+    namespace: Namespace,
+    scopeValues: ScopeValues,
+    documents: Documents,
+  ): Promise<EnqueuedTask>;
+  public async addDocuments<
+    TableName extends keyof TSchema & string,
+    Namespace extends NamespacesWithScope<TSchema, TableName>,
+    ScopeValues extends ScopeValuesExactFor<
+      DataModel,
+      TSchema,
+      TableName,
+      Namespace
+    >,
+    Documents extends DocFor<DataModel, TableName>[],
+  >(
+    ctx: ActionCtx,
+    tableName: TableName,
+    namespace: Namespace,
+    scopeValues: ScopeValues,
+    documents: Documents,
+  ): Promise<EnqueuedTask>;
+  public async addDocuments<
+    TableName extends keyof TSchema & string,
+    Namespace extends keyof TSchema[TableName] & string,
+    ScopeValues extends
+      | ScopeValuesExactFor<DataModel, TSchema, TableName, Namespace>
+      | undefined,
+    Documents extends DocFor<DataModel, TableName>[],
+  >(
+    ctx: ActionCtx,
+    tableName: TableName,
+    namespace: Namespace,
+    scopeValues: ScopeValues,
+    documents: Documents,
+  ): Promise<EnqueuedTask> {
+    const tableSchema = this.schema[tableName]?.[namespace];
+
+    if (!tableSchema) {
+      throw new ConvexError(
+        `Table schema not found for table: ${tableName} and namespace: ${namespace}`,
+      );
+    }
+
+    return await ctx.runAction(this.component.indexes.action.addDocuments, {
+      config: this.config,
+      scope: tableSchema.scope ? [...tableSchema.scope] : undefined,
+      tableName,
+      namespace,
+      scopeValues,
+      documents,
+    });
   }
 }

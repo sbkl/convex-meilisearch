@@ -15,6 +15,7 @@ import type * as indexes_action from "../indexes/action.js";
 import type * as indexes_internal_mutation from "../indexes/internal/mutation.js";
 import type * as indexes_table from "../indexes/table.js";
 import type * as meilisearch from "../meilisearch.js";
+import type * as utils from "../utils.js";
 
 import type {
   ApiFromModules,
@@ -31,6 +32,7 @@ const fullApi: ApiFromModules<{
   "indexes/internal/mutation": typeof indexes_internal_mutation;
   "indexes/table": typeof indexes_table;
   meilisearch: typeof meilisearch;
+  utils: typeof utils;
 }> = anyApi as any;
 
 /**

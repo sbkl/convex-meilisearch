@@ -16,6 +16,10 @@ class MeilisearchClient {
     this.client = new Meilisearch({ host, apiKey });
   }
 
+  index(indexName: string) {
+    return this.client.index(indexName);
+  }
+
   async createIndex(indexName: string, settings: z.infer<typeof searchSchema>) {
     // Create the index with primary key
     await this.client
@@ -24,33 +28,18 @@ class MeilisearchClient {
       })
       .waitTask();
 
-    const searchableAttributes = settings.query?.searchableAttributes;
-    if (searchableAttributes) {
-      await this.client
-        .index(indexName)
-        .updateSearchableAttributes(searchableAttributes)
-        .waitTask();
-    }
-
-    const filterableAttributes = settings.filters?.map(
-      (filter) => filter.attribute,
-    );
-
-    if (filterableAttributes) {
-      await this.client
-        .index(indexName)
-        .updateFilterableAttributes(filterableAttributes)
-        .waitTask();
-    }
-
-    const sortableAttributes = settings.sortableAttributes;
-
-    if (sortableAttributes) {
-      await this.client
-        .index(indexName)
-        .updateSortableAttributes(sortableAttributes)
-        .waitTask();
-    }
+    await this.client
+      .index(indexName)
+      .updateSettings({
+        searchableAttributes: settings.query?.searchableAttributes,
+        filterableAttributes: settings.filters?.map(
+          (filter) => filter.attribute,
+        ),
+        sortableAttributes: settings.sortableAttributes,
+        rankingRules: settings.rankingRules,
+        displayedAttributes: settings.displayedAttributes,
+      })
+      .waitTask();
     return indexName;
   }
 
@@ -82,5 +71,9 @@ class MeilisearchClient {
 
   async getIndex(indexName: string) {
     return await this.client.getIndex(indexName);
+  }
+
+  async addDocuments(indexName: string, documents: any[]) {
+    return await this.client.index(indexName).addDocuments(documents);
   }
 }

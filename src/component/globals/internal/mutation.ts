@@ -9,13 +9,13 @@ export const createOrUpdate = internalMutation({
   async handler(ctx, args) {
     const existing = await ctx.db.query("globals").first();
     if (existing) {
-      // check if the search schema is the same
       await ctx.db.patch(existing._id, {
         searchSchema: args.searchSchema,
       });
     } else {
       await ctx.db.insert("globals", {
         searchSchema: args.searchSchema,
+        refCount: 1,
       });
     }
   },

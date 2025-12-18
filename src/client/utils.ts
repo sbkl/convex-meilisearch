@@ -50,42 +50,55 @@ export function assertNoDuplicatesInSchema<DataModel extends GenericDataModel>(
       SchemaFor<DataModel>[TableNamesInDataModel<DataModel>],
     ]
   >) {
-    for (const prop of SCHEMA_PROPS) {
-      const arr = tableConfig?.[prop];
-      if (
-        typeof arr === "object" &&
-        prop === "query" &&
-        "searchableAttributes" in arr
-      ) {
-        const dupes = findDuplicates(
-          arr.searchableAttributes as readonly string[],
-        );
-        if (dupes.length > 0) {
-          issues.push(
-            `${tableName}.${prop}.searchableAttributes: ${dupes.join(", ")}`,
-          );
-        }
-        continue;
-      }
-      if (prop === "filters" && Array.isArray(arr) && prop === "filters") {
-        const attributes = arr?.reduce<string[]>((acc, f) => {
-          if (typeof f === "object" && "attribute" in f) {
-            acc.push(f.attribute);
+    if (!tableConfig) continue;
+
+    for (const [namespace, config] of Object.entries(tableConfig)) {
+      if (!config) continue;
+
+      for (const prop of SCHEMA_PROPS) {
+        console.log("prop", prop);
+        const arr = (config as any)?.[prop];
+        if (
+          typeof arr === "object" &&
+          prop === "query" &&
+          "searchableAttributes" in arr
+        ) {
+          const dupes = findDuplicates(arr.searchableAttributes);
+          if (dupes.length > 0) {
+            issues.push(
+              `${tableName}.${namespace}.${prop}.searchableAttributes: ${dupes.join(
+                ", ",
+              )}`,
+            );
           }
-          return acc;
-        }, []);
-        const dupes = findDuplicates(attributes);
-        if (dupes.length > 0) {
-          issues.push(`${tableName}.${prop}.filters: ${dupes.join(", ")}`);
+          continue;
         }
-        continue;
-      }
+        if (prop === "filters" && Array.isArray(arr) && prop === "filters") {
+          const attributes = arr?.reduce<string[]>((acc, f) => {
+            if (typeof f === "object" && "attribute" in f) {
+              acc.push(f.attribute);
+            }
+            return acc;
+          }, []);
+          const dupes = findDuplicates(attributes);
+          if (dupes.length > 0) {
+            issues.push(
+              `${tableName}.${namespace}.${prop}.filters: ${dupes.join(", ")}`,
+            );
+          }
+          continue;
+        }
 
-      if (Array.isArray(arr) && !arr?.length) continue;
+        if (!arr) continue;
 
-      const dupes = findDuplicates(arr as readonly string[]);
-      if (dupes.length > 0) {
-        issues.push(`${tableName}.${prop}: ${dupes.join(", ")}`);
+        if (Array.isArray(arr)) {
+          if (arr.length === 0) continue;
+        }
+
+        const dupes = findDuplicates(arr as readonly string[]);
+        if (dupes.length > 0) {
+          issues.push(`${tableName}.${namespace}.${prop}: ${dupes.join(", ")}`);
+        }
       }
     }
   }

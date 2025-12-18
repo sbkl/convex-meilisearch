@@ -11,7 +11,7 @@ export const create = mutation({
       name: args.name,
     });
 
-    await search.createIndex(ctx, "materials", {
+    await search.createIndex(ctx, "materials", "byOrganisationId", {
       organisationId,
     });
 

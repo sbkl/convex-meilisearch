@@ -42,12 +42,12 @@ export function MaterialList() {
   const clearAll = useClearAll();
   const clearCache = useClearCache();
   const hierarchicalMenu = useHierarchicalMenu({
-    label: "Category",
     attributes: [
       "productHierarchy.lvl0",
       "productHierarchy.lvl1",
       "productHierarchy.lvl2",
     ],
+    label: "Category",
     sortBy: ["name", "count:desc"],
   });
 
@@ -71,7 +71,7 @@ export function MaterialList() {
       <div className="flex flex-col border rounded-md divide-y bg-muted/50">
         {items.map((material) => (
           <div
-            key={material._id}
+            key={material.identifier}
             className="flex gap-2 p-4 flex-col items-start"
           >
             <div className="flex w-full">
